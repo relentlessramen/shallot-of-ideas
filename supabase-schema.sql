@@ -9,8 +9,10 @@ CREATE TABLE IF NOT EXISTS public.saved_recipes (
   ingredients_json JSONB NOT NULL DEFAULT '[]'::jsonb,
   instructions_json JSONB NOT NULL DEFAULT '[]'::jsonb,
   category TEXT NOT NULL DEFAULT '',
+  recipe_kind TEXT NOT NULL DEFAULT 'comparison',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
 
 -- recipe_comments
 CREATE TABLE IF NOT EXISTS public.recipe_comments (
@@ -52,3 +54,7 @@ CREATE POLICY "recipe_comments_select_all"
 CREATE POLICY "recipe_comments_insert_all"
   ON public.recipe_comments FOR INSERT
   WITH CHECK (true);
+
+-- Add recipe_kind on existing databases (no-op if already present)
+ALTER TABLE public.saved_recipes
+  ADD COLUMN IF NOT EXISTS recipe_kind TEXT NOT NULL DEFAULT 'comparison';

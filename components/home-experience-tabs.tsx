@@ -44,14 +44,6 @@ export function HomeExperienceTabs() {
     setMainPhase("ready");
   }, []);
 
-  const triggerCompareFromIndexer = useCallback(
-    async (recipeName: string) => {
-      setTab("compare");
-      await runMainSearch(recipeName);
-    },
-    [runMainSearch],
-  );
-
   useEffect(() => {
     return () => {
       mainSearchSeq.current += 1;
@@ -124,10 +116,7 @@ export function HomeExperienceTabs() {
             aria-labelledby="tab-index"
             hidden={tab !== "index"}
           >
-            <CookbookIndexer
-              onCompareApproaches={triggerCompareFromIndexer}
-              disabled={compareBusy}
-            />
+            <CookbookIndexer disabled={compareBusy} />
           </div>
         </div>
       </div>

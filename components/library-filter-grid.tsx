@@ -6,6 +6,7 @@ import {
   RECIPE_GENRES,
   type RecipeGenre,
 } from "@/lib/recipeCategories";
+import { isAuthenticLibraryRecipe } from "@/lib/cookbookSavedRecipe";
 import type { SavedRecipeRow } from "@/lib/savedRecipes";
 import { useAppTheme } from "./theme-provider";
 
@@ -78,9 +79,22 @@ export function LibraryFilterGrid({ recipes }: Props) {
                     : "border-app-border bg-app-surface hover:bg-app-bg-subtle/40"
                 }`}
               >
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-app-accent-muted">
-                  {(r.category || "").trim() || "Uncategorised"}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-app-accent-muted">
+                    {(r.category || "").trim() || "Uncategorised"}
+                  </p>
+                  {isAuthenticLibraryRecipe(r) ? (
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
+                        isBbq
+                          ? "border-amber-700/50 bg-amber-950/50 text-amber-100/90"
+                          : "border-app-accent/40 bg-app-accent/10 text-app-accent-muted"
+                      }`}
+                    >
+                      Authentic recipe
+                    </span>
+                  ) : null}
+                </div>
                 <h2 className="mt-2 text-lg font-medium text-app-text">
                   {r.title}
                 </h2>

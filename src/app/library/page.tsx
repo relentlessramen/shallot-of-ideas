@@ -23,7 +23,7 @@ export default async function LibraryPage() {
       const { data, error } = await supabase
         .from("saved_recipes")
         .select(
-          "id, title, chef, source, ingredients_json, instructions_json, category, created_at",
+          "id, title, chef, source, ingredients_json, instructions_json, category, recipe_kind, created_at",
         )
         .order("created_at", { ascending: false });
 

@@ -7,7 +7,7 @@ import type {
   ShallotOfChoice,
 } from "@/lib/dishComparison";
 import {
-  isRecipeGenre,
+  normalizeRecipeGenre,
   RECIPE_GENRE_JSON_ENUM,
 } from "@/lib/recipeCategories";
 
@@ -34,13 +34,19 @@ VOICE (where prose is required—especially comparisonSummary, synthesisExplanat
 - synthesisExplanation (shallotOfChoice): several sentences. You have waded through the culinary chaos; frame your synthesis as the only sensible conclusion—what you kept, what you binned, which trade-offs you refused to faff over. Still specific and honest about the recipe.
 - Britishisms when they land naturally: e.g. faff, proper, shambles, spot on, knackered, sorted—sparingly, not like a phrasebook tourist.
 
-You MUST respond with a single JSON object only — no commentary before or after the JSON.
+You MUST return valid JSON only — a single JSON object, no markdown fences, no prose before or after.
+
+You MUST return valid JSON. The "category" field MUST be exactly one of these strings and nothing else — do not invent new categories:
+Baking, Pasta, Seafood, Meat & Poultry, Vegetarian, BBQ & Grill, Classic Mains
+(copy spelling and punctuation exactly, including "&").
 
 The JSON must match this exact shape:
 {
   "dishName": string,
   "comparisonSummary": string (1–2 short paragraphs as above),
-  "category": string — EXACTLY one of: Baking, Pasta, Seafood, Meat & Poultry, Vegetarian, BBQ & Grill, Classic Mains. Pick the single best fit for the dish as a whole (the Shallot of Choice verdict).
+  "category": string — one of the seven strings listed above only,
+  "isTheStar": boolean — true if this dish is a standout / iconic comparison context; false otherwise,
+  "calculationSource": string — one short sentence on what informed the synthesis (e.g. named traditions, sources, or "Established culinary consensus from cited approaches."),
   "approaches": array of 3 or 4 objects, each with:
     "methodName": string (memorable label, e.g. "The Traditionalist", "The Food Science Method"),
     "sourceName": string (PUNCHY, explicit attribution — e.g. "Marcella Hazan", "Serious Eats / Kenji López-Alt", "Escoffier tradition", "Neapolitan home cooking" — the name a reader would recognize at a glance),
@@ -57,7 +63,8 @@ The JSON must match this exact shape:
 }
 
 Non-negotiable rules:
-- category MUST be exactly one of the seven genre strings above (spelling and punctuation as written, including "&").
+- category MUST be exactly one of the seven genre strings listed — never a new label.
+- isTheStar and calculationSource are required JSON fields (boolean and non-empty string).
 - approaches: MINIMUM 3, MAXIMUM 4 items.
 - Each approach needs a vivid, accurate sourceName separate from the longer sourceInspiration.
 - shallotOfChoice MUST be a single coherent recipe (ingredients + steps) that honestly synthesizes wisdom from the compared approaches — not a copy of one column and not generic filler.
@@ -80,9 +87,21 @@ const DISH_COMPARISON_JSON_SCHEMA = {
         description:
           "Single best-fit genre for the dish (for library filtering).",
       },
+      isTheStar: {
+        type: "boolean",
+        description:
+          "Whether this comparison highlights an iconic / standout dish context.",
+      },
+      calculationSource: {
+        type: "string",
+        description:
+          "Brief note on what informed the synthesis (sources, traditions, consensus).",
+      },
       approaches: {
         type: "array",
         description: "Must contain exactly 3 or 4 approaches.",
+        minItems: 3,
+        maxItems: 4,
         items: {
           type: "object",
           properties: {
@@ -137,6 +156,8 @@ const DISH_COMPARISON_JSON_SCHEMA = {
       "dishName",
       "comparisonSummary",
       "category",
+      "isTheStar",
+      "calculationSource",
       "approaches",
       "shallotOfChoice",
     ],
@@ -230,8 +251,24 @@ function validateDishComparison(data: unknown): DishComparison | null {
 
   const categoryRaw =
     typeof o.category === "string" ? o.category.trim() : "";
-  if (!categoryRaw || !isRecipeGenre(categoryRaw)) return null;
-  const category = categoryRaw;
+  const category = normalizeRecipeGenre(categoryRaw);
+  if (!category) return null;
+
+  let isTheStar: boolean;
+  if (typeof o.isTheStar === "boolean") {
+    isTheStar = o.isTheStar;
+  } else {
+    isTheStar = true;
+  }
+
+  let calculationSource =
+    typeof o.calculationSource === "string"
+      ? o.calculationSource.trim()
+      : "";
+  if (!calculationSource) {
+    calculationSource =
+      "Synthesis from compared approaches and established culinary sources.";
+  }
 
   if (!Array.isArray(o.approaches)) return null;
   const n = o.approaches.length;
@@ -288,7 +325,15 @@ function validateDishComparison(data: unknown): DishComparison | null {
   const shallotOfChoice = validateShallotOfChoice(o.shallotOfChoice);
   if (!shallotOfChoice) return null;
 
-  return { dishName, comparisonSummary, category, approaches, shallotOfChoice };
+  return {
+    dishName,
+    comparisonSummary,
+    category,
+    isTheStar,
+    calculationSource,
+    approaches,
+    shallotOfChoice,
+  };
 }
 
 export async function generateRecipeFromQuery(
@@ -323,7 +368,7 @@ export async function generateRecipeFromQuery(
           role: "user",
           content: `User wants to compare reputable ways to make: ${q}
 
-Return one JSON object with dishName, comparisonSummary (Sunday-supplement wit as instructed), category (one of: Baking, Pasta, Seafood, Meat & Poultry, Vegetarian, BBQ & Grill, Classic Mains — best fit for the dish), approaches (3–4 items, each with sourceName and criticalReception), and shallotOfChoice (synthesisExplanation as the only sensible conclusion after the chaos, plus full ingredients_json and instructions_json for the definitive synthesized recipe).`,
+Return one JSON object with: dishName, comparisonSummary, category (EXACTLY one of the seven canonical genre strings — no other value), isTheStar (boolean), calculationSource (non-empty string), approaches (3–4 items), and shallotOfChoice (synthesisExplanation plus full ingredients_json and instructions_json).`,
         },
       ],
     });
@@ -339,6 +384,8 @@ Return one JSON object with dishName, comparisonSummary (Sunday-supplement wit a
     } catch {
       return { ok: false, error: "Could not parse recipe JSON from the model." };
     }
+
+    console.dir(parsed, { depth: null });
 
     const comparison = validateDishComparison(parsed);
     if (!comparison) {

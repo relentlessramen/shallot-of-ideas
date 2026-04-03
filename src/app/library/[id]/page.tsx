@@ -6,6 +6,10 @@ import { SiteHeader } from "@/components/site-header";
 import { ScaledIngredientsList } from "@/components/scaled-ingredients-list";
 import type { RecipeIngredient } from "@/lib/mockData";
 import {
+  isAuthenticLibraryRecipe,
+  parseAuthenticBookTitleFromSource,
+} from "@/lib/cookbookSavedRecipe";
+import {
   parseIngredients,
   parseStringArray,
   type SavedRecipeRow,
@@ -70,7 +74,7 @@ export default async function LibraryRecipePage({ params }: PageProps) {
   const { data, error } = await supabase
     .from("saved_recipes")
     .select(
-      "id, title, chef, source, ingredients_json, instructions_json, category, created_at",
+      "id, title, chef, source, ingredients_json, instructions_json, category, recipe_kind, created_at",
     )
     .eq("id", id)
     .maybeSingle();
@@ -82,6 +86,8 @@ export default async function LibraryRecipePage({ params }: PageProps) {
   const recipe = data as SavedRecipeRow;
   const ingredients = toScaledIngredients(recipe.ingredients_json);
   const steps = parseStringArray(recipe.instructions_json);
+  const isAuthentic = isAuthenticLibraryRecipe(recipe);
+  const authenticBook = parseAuthenticBookTitleFromSource(recipe.source);
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-app-bg text-app-text">
@@ -95,7 +101,27 @@ export default async function LibraryRecipePage({ params }: PageProps) {
         </Link>
 
         <article className="rounded-2xl border border-app-border bg-app-surface p-6 sm:p-10">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-app-accent-muted">
+          {isAuthentic ? (
+            <p className="text-sm font-medium leading-relaxed text-app-text">
+              Authentic recipe from{" "}
+              {authenticBook ? (
+                <span className="text-app-text">{authenticBook}</span>
+              ) : (
+                <span className="text-app-text-muted">your Library</span>
+              )}
+              {recipe.chef ? (
+                <>
+                  {" "}
+                  ·{" "}
+                  <span className="text-app-text-muted">{recipe.chef}</span>
+                </>
+              ) : null}
+              .
+            </p>
+          ) : null}
+          <p
+            className={`text-[10px] font-semibold uppercase tracking-wider text-app-accent-muted ${isAuthentic ? "mt-4" : ""}`}
+          >
             {recipe.category || "Saved"}
           </p>
           <h1 className="mt-2 text-3xl font-light tracking-tight text-app-text">

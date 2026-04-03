@@ -2,10 +2,11 @@
 
 import { useCallback, useState } from "react";
 import { indexCookbook } from "@/actions/cookbook-actions";
-import type { CookbookIndex } from "@/lib/cookbookIndexer";
+import type { CookbookIndex, CookbookStandoutRecipe } from "@/lib/cookbookIndexer";
+import { AuthenticCookbookRecipeView } from "@/components/authentic-cookbook-recipe-view";
+import { useAppTheme } from "@/components/theme-provider";
 
 type Props = {
-  onCompareApproaches: (recipeName: string) => void | Promise<void>;
   disabled?: boolean;
 };
 
@@ -15,11 +16,13 @@ function formatRating(value: number): string {
   return value.toFixed(1);
 }
 
-export function CookbookIndexer({ onCompareApproaches, disabled }: Props) {
+export function CookbookIndexer({ disabled }: Props) {
+  const { theme } = useAppTheme();
   const [phase, setPhase] = useState<Phase>("idle");
   const [index, setIndex] = useState<CookbookIndex | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [comparingName, setComparingName] = useState<string | null>(null);
+  const [selectedRecipe, setSelectedRecipe] =
+    useState<CookbookStandoutRecipe | null>(null);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
@@ -31,8 +34,10 @@ export function CookbookIndexer({ onCompareApproaches, disabled }: Props) {
       setPhase("loading");
       setError(null);
       setIndex(null);
+      setSelectedRecipe(null);
 
-      const result = await indexCookbook(q);
+      const tone = theme === "bbq" ? "patois" : "standard";
+      const result = await indexCookbook(q, tone);
 
       if (result.ok) {
         setIndex(result.index);
@@ -42,19 +47,7 @@ export function CookbookIndexer({ onCompareApproaches, disabled }: Props) {
         setPhase("error");
       }
     },
-    [],
-  );
-
-  const handleCompare = useCallback(
-    async (recipeName: string) => {
-      setComparingName(recipeName);
-      try {
-        await Promise.resolve(onCompareApproaches(recipeName));
-      } finally {
-        setComparingName(null);
-      }
-    },
-    [onCompareApproaches],
+    [theme],
   );
 
   const busy = disabled || phase === "loading";
@@ -145,21 +138,33 @@ export function CookbookIndexer({ onCompareApproaches, disabled }: Props) {
                 <span className="font-medium text-app-text">{index.author}</span>
               </p>
               <p className="mt-4 text-xs leading-relaxed text-app-text-muted sm:text-sm">
-                Live Tavily web search grounds each summary and rating; OpenAI
-                synthesizes five dishes with exactly one &ldquo;Crowd
-                Favorite&rdquo; star. Check each card&apos;s calculation line for
-                which sources informed that row.
+                Live Tavily search grounds summaries and ratings; each card also
+                includes the authentic recipe text (ingredients and method) from
+                the book or chef&apos;s repertoire—open a dish for the full
+                editorial view. Exactly one &ldquo;Crowd Favorite&rdquo; star per
+                index (among 3–5 recipes).
               </p>
             </div>
           </div>
 
+          {selectedRecipe && index ? (
+            <AuthenticCookbookRecipeView
+              bookTitle={index.bookTitle}
+              author={index.author}
+              recipe={selectedRecipe}
+              onBack={() => setSelectedRecipe(null)}
+            />
+          ) : null}
+
+          {!selectedRecipe ? (
           <div className="bg-app-bg px-6 py-10 sm:px-10 sm:py-12">
             <h3 className="text-center font-hero-serif text-lg font-semibold tracking-tight text-app-text sm:text-left sm:text-xl">
               Standout recipes
             </h3>
             <p className="mx-auto mt-2 max-w-2xl text-center text-sm text-app-text-muted sm:mx-0 sm:text-left">
-              Five dishes the internet and critics treat as essential for this
-              chef or book.
+              Three to five standout dishes the internet and critics treat as
+              essential for this chef or book. Tap a card to open the full
+              authentic recipe.
             </p>
 
             <ul className="mt-10 space-y-8">
@@ -170,7 +175,16 @@ export function CookbookIndexer({ onCompareApproaches, disabled }: Props) {
                 .map((recipe, i) => (
                 <li key={`${recipe.recipeName}-${i}`}>
                   <div
-                    className={`bbq-recipe-surface rounded-2xl border bg-white p-6 shadow-md transition-shadow hover:shadow-lg sm:p-8 ${
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedRecipe(recipe)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedRecipe(recipe);
+                      }
+                    }}
+                    className={`bbq-recipe-surface cursor-pointer rounded-2xl border bg-white p-6 text-left shadow-md transition-shadow hover:shadow-lg sm:p-8 ${
                       recipe.isTheStar
                         ? "border-app-accent border-2 ring-2 ring-app-accent/35 ring-offset-2 ring-offset-app-bg"
                         : "border-app-border"
@@ -232,22 +246,16 @@ export function CookbookIndexer({ onCompareApproaches, disabled }: Props) {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={disabled || comparingName !== null}
-                        onClick={() => void handleCompare(recipe.recipeName)}
-                        className="shrink-0 self-start rounded-full border-2 border-app-ring/40 bg-gradient-to-r from-app-accent/20 to-app-ring/10 px-5 py-2.5 text-sm font-semibold text-app-text shadow-sm transition-[border-color,box-shadow,background-color] hover:border-app-ring hover:from-app-accent/30 hover:to-app-ring/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-ring disabled:cursor-not-allowed disabled:opacity-50 lg:self-center"
-                      >
-                        {comparingName === recipe.recipeName
-                          ? "Comparing…"
-                          : "Compare approaches"}
-                      </button>
+                      <span className="shrink-0 self-start rounded-full border-2 border-app-ring/40 bg-gradient-to-r from-app-accent/20 to-app-ring/10 px-5 py-2.5 text-sm font-semibold text-app-text shadow-sm lg:self-center">
+                        View full recipe →
+                      </span>
                     </div>
                   </div>
                 </li>
               ))}
             </ul>
           </div>
+          ) : null}
         </article>
       )}
     </div>

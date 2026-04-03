@@ -1,3 +1,10 @@
+/** Library saves: Shallot synthesis vs single authentic book/chef recipe */
+export const RECIPE_KIND_COMPARISON = "comparison" as const;
+export const RECIPE_KIND_AUTHENTIC = "authentic" as const;
+export type RecipeKind =
+  | typeof RECIPE_KIND_COMPARISON
+  | typeof RECIPE_KIND_AUTHENTIC;
+
 export type SavedRecipeRow = {
   id: string;
   title: string;
@@ -7,6 +14,8 @@ export type SavedRecipeRow = {
   instructions_json: unknown;
   category: string;
   created_at: string;
+  /** Present when column exists; legacy rows may be undefined */
+  recipe_kind?: RecipeKind | string | null;
 };
 
 export type SavedRecipeInsert = {
@@ -16,6 +25,7 @@ export type SavedRecipeInsert = {
   ingredients_json: unknown;
   instructions_json: unknown;
   category: string;
+  recipe_kind?: RecipeKind;
 };
 
 export type RecipeCommentRow = {

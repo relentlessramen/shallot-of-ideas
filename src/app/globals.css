@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+/* Michelin (default) — warm editorial page, crisp white surfaces */
+:root,
+html[data-theme="michelin"] {
+  /* ~stone-50 / stone-100: premium magazine page */
+  --app-bg: #fafaf9;
+  --app-bg-subtle: #f5f5f4;
+  --app-surface: #ffffff;
+  /* ~stone-800: rich charcoal, not pure black */
+  --app-text: #292524;
+  --app-text-muted: #57534e;
+  --app-border: #e7e5e4;
+  --app-border-strong: #d6d3d1;
+  --app-accent: #475569;
+  --app-accent-muted: #78716c;
+  --app-accent-contrast: #f8fafc;
+  --app-input-bg: #ffffff;
+  --app-placeholder: #a8a29e;
+  --app-footer-bg: #f5f5f4;
+  --app-ring: #64748b;
+  --app-results-dim: #d6d3d1;
+}
+
+/* Caribbean BBQ — soot, spice, ember (burnt ochre / deep pimentón) */
+html[data-theme="bbq"] {
+  --app-bg: #0c0a09;
+  --app-bg-subtle: #1c1917;
+  --app-surface: #292524;
+  --app-text: #fef3c7;
+  --app-text-muted: #d6b896;
+  --app-border: #44403c;
+  --app-border-strong: #57534e;
+  --app-accent: #b91c1c;
+  --app-accent-muted: #dc2626;
+  --app-accent-contrast: #fff7ed;
+  --app-input-bg: #1c1917;
+  --app-placeholder: #a8a29e;
+  --app-footer-bg: #0c0a09;
+  --app-ring: #b91c1c;
+  --app-results-dim: #44403c;
+}
+
+@theme inline {
+  --color-app-bg: var(--app-bg);
+  --color-app-bg-subtle: var(--app-bg-subtle);
+  --color-app-surface: var(--app-surface);
+  --color-app-text: var(--app-text);
+  --color-app-text-muted: var(--app-text-muted);
+  --color-app-border: var(--app-border);
+  --color-app-border-strong: var(--app-border-strong);
+  --color-app-accent: var(--app-accent);
+  --color-app-accent-muted: var(--app-accent-muted);
+  --color-app-accent-contrast: var(--app-accent-contrast);
+  --color-app-input-bg: var(--app-input-bg);
+  --color-app-placeholder: var(--app-placeholder);
+  --color-app-footer-bg: var(--app-footer-bg);
+  --color-app-ring: var(--app-ring);
+  --color-app-results-dim: var(--app-results-dim);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-hero-serif: var(--font-playfair), ui-serif, Georgia, "Times New Roman",
+    serif;
+}
+
+body {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+}
+
+/* Cast-iron / charred-wood grain (feTurbulence), warm ember haze */
+html[data-theme="bbq"] body {
+  font-family: var(--font-oswald), ui-sans-serif, system-ui, sans-serif;
+  isolation: isolate;
+  background-color: #0c0a09;
+  background-image:
+    radial-gradient(
+      ellipse 120% 70% at 50% -15%,
+      rgba(185, 28, 28, 0.07) 0%,
+      transparent 55%
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 180px 180px;
+  background-position: center top, 0 0;
+  background-attachment: scroll, fixed;
+}
+
+/* Fixed smoke at the foot of the viewport */
+html[data-theme="bbq"] body::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0 0;
+  height: min(42vh, 28rem);
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(12, 10, 9, 0.92) 0%,
+    rgba(28, 25, 23, 0.45) 42%,
+    rgba(41, 37, 36, 0.12) 68%,
+    transparent 100%
+  );
+}
+
+html[data-theme="bbq"] body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Rugged, authoritative headings */
+html[data-theme="bbq"] h1,
+html[data-theme="bbq"] h2,
+html[data-theme="bbq"] h3 {
+  font-weight: 700;
+}
+
+html[data-theme="bbq"] h4 {
+  font-weight: 600;
+}
+
+/* Rustic recipe surfaces: faint parchment + stamped-metal border */
+html[data-theme="bbq"] .bbq-recipe-surface {
+  border-width: 2px !important;
+  border-color: rgb(41 37 36) !important;
+  background-color: rgb(255 247 237 / 0.06) !important;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35), 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+html[data-theme="bbq"] .bbq-recipe-surface--muted {
+  background-color: rgb(255 247 237 / 0.04) !important;
+}
+
+html[data-theme="bbq"] .bbq-recipe-finale {
+  background: linear-gradient(
+    to bottom,
+    rgb(255 247 237 / 0.09),
+    rgb(255 247 237 / 0.03)
+  ) !important;
+  border-color: rgb(87 83 78) !important;
+  box-shadow:
+    0 0 0 1px rgb(68 64 60 / 0.5),
+    0 18px 50px rgb(0 0 0 / 0.38);
+}
+
+html[data-theme="bbq"] .bbq-hover-warm:hover {
+  background-color: rgb(255 247 237 / 0.09) !important;
+}
+
+html[data-theme="bbq"] .bbq-hero-image {
+  filter: sepia(0.3) saturate(1.5) contrast(1.1);
+}
+
+html[data-theme="bbq"] .home-hero-overlay {
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(28, 25, 23, 0.48) 48%,
+    var(--app-bg) 100%
+  );
+  animation: bbq-hero-flicker 3.8s ease-in-out infinite;
+}
+
+@keyframes bbq-hero-flicker {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  18% {
+    opacity: 0.9;
+    filter: brightness(1.12);
+  }
+  31% {
+    opacity: 0.97;
+    filter: brightness(0.96);
+  }
+  44% {
+    opacity: 0.88;
+    filter: brightness(1.08);
+  }
+  62% {
+    opacity: 1;
+    filter: brightness(1.02);
+  }
+  78% {
+    opacity: 0.93;
+    filter: brightness(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="bbq"] .home-hero-overlay {
+    animation: none;
+    opacity: 1;
+    filter: none;
+  }
+}
